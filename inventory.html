@@ -479,7 +479,7 @@
                                 <th class="text-end">Stock</th>
                                 <th class="text-end">Costo</th>
                                 <th class="text-end">Precio</th>
-                                <th class="text-end">Margen</th>
+                                <th class="text-end">Margen (Neto 16% IVA)</th>
                                 <th>Fecha Llegada</th>
                                 <th>Acciones</th>
                             </tr>
@@ -638,12 +638,25 @@
                                        oninput="calcularMargenAdd()">
                             </div>
                         </div>
+                        
+                        <!-- NUEVO DESGLOSE DE IVA Y GANANCIA -->
+                        <div class="row bg-light p-2 rounded mb-3" style="border: 1px dashed var(--renaven-borde);">
+                            <div class="col-md-6">
+                                <label class="form-label" style="font-size: 0.85rem; color: #555 !important;"><i class="fas fa-percent"></i> IVA (16%)</label>
+                                <input type="text" id="add_iva_display" class="form-control" readonly style="background:#fff; font-weight:bold; color: #dc2626 !important;">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" style="font-size: 0.85rem; color: #555 !important;"><i class="fas fa-hand-holding-usd"></i> Ganancia Neta ($)</label>
+                                <input type="text" id="add_ganancia_neta_display" class="form-control" readonly style="background:#fff; font-weight:bold; color: #28a745 !important;">
+                            </div>
+                        </div>
+
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label"><i class="fas fa-chart-simple"></i> Margen de Ganancia (%)</label>
                                 <input type="number" step="0.01" name="margin" id="add_margin" class="form-control" readonly
                                        style="background:#eef4ff; font-weight:bold;">
-                                <small class="text-muted">Se calcula automáticamente</small>
+                                <small class="text-muted">Se calcula sobre el costo (descontando IVA)</small>
                             </div>
                         </div>
                         <div class="row">
@@ -791,6 +804,19 @@
                                        oninput="calcularMargenEdit()">
                             </div>
                         </div>
+
+                        <!-- NUEVO DESGLOSE DE IVA Y GANANCIA (EDITAR) -->
+                        <div class="row bg-light p-2 rounded mb-3" style="border: 1px dashed var(--renaven-borde);">
+                            <div class="col-md-6">
+                                <label class="form-label" style="font-size: 0.85rem; color: #555 !important;"><i class="fas fa-percent"></i> IVA (16%)</label>
+                                <input type="text" id="edit_iva_display" class="form-control" readonly style="background:#fff; font-weight:bold; color: #dc2626 !important;">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" style="font-size: 0.85rem; color: #555 !important;"><i class="fas fa-hand-holding-usd"></i> Ganancia Neta ($)</label>
+                                <input type="text" id="edit_ganancia_neta_display" class="form-control" readonly style="background:#fff; font-weight:bold; color: #28a745 !important;">
+                            </div>
+                        </div>
+
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label"><i class="fas fa-chart-simple"></i> Margen (%)</label>
@@ -857,17 +883,28 @@
             }
         }
 
-        // ========== CÁLCULO AUTOMÁTICO DE MARGEN ==========
+        // ========== CÁLCULO AUTOMÁTICO DE MARGEN CON IVA (16%) ==========
+        const IVA_RATE = 0.16;
+
         function calcularMargenAdd() {
             const costo = parseFloat(document.getElementById('add_cost').value) || 0;
             const precio = parseFloat(document.getElementById('add_price').value) || 0;
             const margenInput = document.getElementById('add_margin');
+            const ivaDisplay = document.getElementById('add_iva_display');
+            const gananciaNetaDisplay = document.getElementById('add_ganancia_neta_display');
 
             if (costo > 0 && precio > 0) {
-                const margen = ((precio - costo) / costo) * 100;
+                const iva = precio * IVA_RATE;
+                const gananciaNeta = precio - costo - iva;
+                const margen = ((precio - costo - iva) / costo) * 100;
+
                 margenInput.value = margen.toFixed(2);
+                ivaDisplay.value = '$ ' + iva.toFixed(2);
+                gananciaNetaDisplay.value = '$ ' + gananciaNeta.toFixed(2);
             } else {
                 margenInput.value = '';
+                ivaDisplay.value = '';
+                gananciaNetaDisplay.value = '';
             }
         }
 
@@ -875,11 +912,21 @@
             const costo = parseFloat(document.getElementById('edit_cost').value) || 0;
             const precio = parseFloat(document.getElementById('edit_price').value) || 0;
             const margenInput = document.getElementById('edit_margin');
+            const ivaDisplay = document.getElementById('edit_iva_display');
+            const gananciaNetaDisplay = document.getElementById('edit_ganancia_neta_display');
 
             if (costo > 0 && precio > 0) {
-                margenInput.value = (((precio - costo) / costo) * 100).toFixed(2);
+                const iva = precio * IVA_RATE;
+                const gananciaNeta = precio - costo - iva;
+                const margen = ((precio - costo - iva) / costo) * 100;
+
+                margenInput.value = margen.toFixed(2);
+                ivaDisplay.value = '$ ' + iva.toFixed(2);
+                gananciaNetaDisplay.value = '$ ' + gananciaNeta.toFixed(2);
             } else {
                 margenInput.value = '';
+                ivaDisplay.value = '';
+                gananciaNetaDisplay.value = '';
             }
         }
 
@@ -919,7 +966,6 @@
             cargarCategoriasEnFiltro();
             document.getElementById('filtroCategoria').addEventListener('change', filtrarTabla);
             document.getElementById('filtroAlmacen').addEventListener('change', filtrarTabla);
-            // Evento para el buscador en tiempo real
             document.getElementById('buscadorInventario').addEventListener('input', filtrarTabla);
         });
 
@@ -965,47 +1011,37 @@
 
         // ========== IMPRESIÓN SEGÚN ALMACÉN SELECCIONADO ==========
         function imprimirInventario() {
-            // 1) Aplicar filtro actual
             filtrarTabla();
-
-            // 2) Determinar almacén seleccionado
             const selectAlm = document.getElementById('filtroAlmacen');
             let nombreAlmacen = 'Almacén General';
             if (selectAlm.value === 'tienda 1') nombreAlmacen = 'Almacén 1';
             else if (selectAlm.value === 'tienda 2') nombreAlmacen = 'Almacén 2';
 
-            // 3) Determinar categoría
             const selectCat = document.getElementById('filtroCategoria');
             let nombreCategoria = 'Todas las Categorías';
             if (selectCat.value !== 'todas') {
                 nombreCategoria = selectCat.options[selectCat.selectedIndex].text.replace('📁', '').trim();
             }
 
-            // 4) Contar filas visibles
             const filas = document.querySelectorAll('#tablaInventario tbody tr[data-categoria]');
             let visibles = 0;
             filas.forEach(f => { if (f.style.display !== 'none') visibles++; });
 
-            // 5) Fecha formateada
             const ahora = new Date();
             const fechaStr = ahora.toLocaleDateString('es-VE') + ' ' +
                              ahora.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
 
-            // 6) Llenar encabezado con logo
             document.getElementById('printTitulo').textContent = 'Inventario - ' + nombreAlmacen;
             document.getElementById('printDetalle').textContent =
                 'Categoría: ' + nombreCategoria + '  |  Productos: ' + visibles + '  |  Fecha: ' + fechaStr;
             document.getElementById('printCodigo').textContent =
                 'INV-' + String(Math.floor(Math.random()*900)+100);
 
-            // 7) Cambiar título del documento
             const tituloOriginal = document.title;
             document.title = 'Inventario - ' + nombreAlmacen;
 
-            // 8) Imprimir
             window.print();
 
-            // 9) Restaurar título
             setTimeout(function() { document.title = tituloOriginal; }, 1000);
         }
     </script>
