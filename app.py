@@ -2336,27 +2336,37 @@ def add_product():
         unit = request.form['unit']
         sale_type = request.form.get('sale_type', 'unit')
         almacen = request.form.get('almacen', 'Tienda 1')
+        
+        # ===== TOMAMOS EL PRECIO DEL FORMULARIO =====
         cost = float(request.form['cost'])
-        margin = float(request.form['margin'])
+        price = float(request.form['price'])
         stock = float(request.form['stock'])
         arrival_date = request.form.get('arrival_date', '')
-        price = cost * (1 + margin / 100)
+
+        # ===== CÁLCULO DEL MARGEN NETO CON IVA (16%) =====
+        IVA_RATE = 0.16
+        iva = price * IVA_RATE
+        ganancia_neta = price - cost - iva
+        margin = (ganancia_neta / cost) * 100 if cost > 0 else 0
+        # ==================================================
+
         if barcode:
             existing = execute_query("SELECT id, name, stock, activo FROM products WHERE barcode = %s", (barcode,), fetch_one=True)
             if existing:
                 new_stock = float(existing['stock']) + stock
                 status = 'AGOTADO' if new_stock <= 0 else 'STOCK BAJO' if new_stock <= 5 else 'DISPONIBLE'
                 execute_query("UPDATE products SET name = %s, category = %s, unit = %s, sale_type = %s, almacen = %s, cost = %s, margin = %s, price = %s, stock = stock + %s, arrival_date = %s, activo = 1, stock_status = %s WHERE barcode = %s", (name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, status, barcode), commit=True)
-                flash(f'[OK] Producto {name} reactivado con stock actualizado en {almacen}', 'success')
+                flash(f'[OK] Producto {name} reactivado. Margen neto (IVA 16%): {margin:.2f}%', 'success')
             else:
                 status = 'AGOTADO' if stock <= 0 else 'STOCK BAJO' if stock <= 5 else 'DISPONIBLE'
                 execute_query("INSERT INTO products (barcode, name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, stock_status, activo) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 1)", (barcode, name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, status), commit=True)
-                flash(f'[OK] Producto {name} agregado correctamente a {almacen}', 'success')
+                flash(f'[OK] Producto {name} agregado. Margen neto (IVA 16%): {margin:.2f}%', 'success')
         else:
             status = 'AGOTADO' if stock <= 0 else 'STOCK BAJO' if stock <= 5 else 'DISPONIBLE'
             execute_query("INSERT INTO products (barcode, name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, stock_status, activo) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 1)", (barcode, name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, status), commit=True)
-            flash(f'[OK] Producto {name} agregado correctamente a {almacen}', 'success')
-        log_action(session['user_id'], session['username'], 'ADD_PRODUCT', f"Producto: {name} - Almacén: {almacen}")
+            flash(f'[OK] Producto {name} agregado. Margen neto (IVA 16%): {margin:.2f}%', 'success')
+        
+        log_action(session['user_id'], session['username'], 'ADD_PRODUCT', f"Producto: {name} - Almacén: {almacen} - Margen Neto: {margin:.2f}%")
     except Exception as e:
         logger.error(f"Error en add_product: {e}")
         flash(f'[ERROR] Error al agregar producto: {str(e)}', 'danger')
@@ -2395,27 +2405,39 @@ def edit_product():
         if not product_id:
             flash('ID de producto no válido', 'danger')
             return redirect(url_for('inventory'))
+        
         barcode = request.form.get('barcode', '').strip()
         name = request.form.get('name', '').upper()
         category = request.form.get('category')
         unit = request.form.get('unit')
         sale_type = request.form.get('sale_type', 'unit')
         almacen = request.form.get('almacen', 'Tienda 1')
+        
+        # ===== TOMAMOS EL PRECIO DEL FORMULARIO =====
         cost = float(request.form.get('cost', 0))
-        margin = float(request.form.get('margin', 0))
+        price = float(request.form.get('price', 0))
         stock = float(request.form.get('stock', 0))
         arrival_date = request.form.get('arrival_date', '')
-        price = cost * (1 + margin / 100)
+
+        # ===== CÁLCULO DEL MARGEN NETO CON IVA (16%) =====
+        IVA_RATE = 0.16
+        iva = price * IVA_RATE
+        ganancia_neta = price - cost - iva
+        margin = (ganancia_neta / cost) * 100 if cost > 0 else 0
+        # ==================================================
+
         if stock <= 0:
             status = 'AGOTADO'
         elif stock <= 5:
             status = 'STOCK BAJO'
         else:
             status = 'DISPONIBLE'
+            
         old_product = execute_query("SELECT name FROM products WHERE id = %s", (product_id,), fetch_one=True)
         execute_query("UPDATE products SET barcode = %s, name = %s, category = %s, unit = %s, sale_type = %s, almacen = %s, cost = %s, margin = %s, price = %s, stock = %s, arrival_date = %s, stock_status = %s, activo = 1 WHERE id = %s", (barcode, name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, status, product_id), commit=True)
-        log_action(session['user_id'], session['username'], 'EDIT_PRODUCT', f"Producto: {old_product['name'] if old_product else 'Unknown'} -> {name}")
-        flash(f'[OK] Producto {name} actualizado correctamente', 'success')
+        
+        log_action(session['user_id'], session['username'], 'EDIT_PRODUCT', f"Producto: {old_product['name'] if old_product else 'Unknown'} -> {name} - Margen Neto: {margin:.2f}%")
+        flash(f'[OK] Producto {name} actualizado. Margen neto (IVA 16%): {margin:.2f}%', 'success')
     except Exception as e:
         logger.error(f"Error en edit_product: {e}")
         flash(f'[ERROR] Error al actualizar producto: {str(e)}', 'danger')
@@ -2477,7 +2499,20 @@ def deleted_products():
             new_item['stock'] = float(new_item['stock']) if new_item.get('stock') else 0
             new_item['cost'] = float(new_item['cost']) if new_item.get('cost') else 0
             new_item['price'] = float(new_item['price']) if new_item.get('price') else 0
-            new_item['margin'] = float(new_item['margin']) if new_item.get('margin') else 0
+            
+            # ===== CÁLCULO DEL MARGEN NETO CON IVA (16%) =====
+            # Recalculamos el margen para mostrar el valor real (descontando IVA)
+            price = new_item['price']
+            cost = new_item['cost']
+            if cost > 0:
+                IVA_RATE = 0.16
+                iva = price * IVA_RATE
+                ganancia_neta = price - cost - iva
+                new_item['margin'] = (ganancia_neta / cost) * 100
+            else:
+                new_item['margin'] = 0
+            # ==================================================
+            
             converted_deleted.append(new_item)
         meses_nombres_list = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
                             "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
