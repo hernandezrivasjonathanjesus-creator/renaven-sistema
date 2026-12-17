@@ -45,6 +45,42 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 TELEGRAM_CODIGO_REINICIO = os.getenv("TELEGRAM_CODIGO_REINICIO")
 RENDER_DEPLOY_HOOK = os.getenv("RENDER_DEPLOY_HOOK")
 
+# ==================== CONFIGURACIÓN DE IVA (16% FIJO) ====================
+# Los precios de venta YA INCLUYEN el IVA; aquí solo se desglosa (cálculo inverso).
+IVA_RATE = 0.16
+IVA_FACTOR = IVA_RATE / (1 + IVA_RATE)  # 0.13793103448275862
+
+def desglosar_iva(total_con_iva):
+    """
+    Recibe un monto que YA incluye IVA 16% y devuelve (base_sin_iva, iva).
+    La suma base + iva SIEMPRE es exactamente igual al total recibido.
+    Ejemplo: desglosar_iva(10.00) -> (8.62, 1.38)
+    """
+    try:
+        total = float(total_con_iva or 0)
+    except (TypeError, ValueError):
+        return 0.0, 0.0
+    if total <= 0:
+        return 0.0, 0.0
+    base = round(total / (1 + IVA_RATE), 2)
+    iva = round(total - base, 2)
+    return base, iva
+
+def calcular_iva_por_item(precio_final, cantidad):
+    """
+    Desglosa IVA para una línea del carrito.
+    precio_final: precio unitario que YA incluye IVA.
+    Devuelve: (base_linea, iva_linea, total_linea)
+    """
+    try:
+        precio = float(precio_final or 0)
+        cant = float(cantidad or 0)
+    except (TypeError, ValueError):
+        return 0.0, 0.0, 0.0
+    total_linea = round(precio * cant, 2)
+    base, iva = desglosar_iva(total_linea)
+    return base, iva, total_linea
+
 # ==================== VALIDACIÓN DE CONTRASEÑAS ====================
 def validar_contraseña_segura(password):
     errores = []
@@ -143,7 +179,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 def utility_processor():
     meses_nombres = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
                     "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
-    return dict(meses_nombres=meses_nombres, now=datetime.now())
+    return dict(meses_nombres=meses_nombres, now=datetime.now(), IVA_RATE=IVA_RATE)
 
 @app.context_processor
 def caja_context():
@@ -1122,14 +1158,15 @@ def verificar_columnas_products(cursor):
     except Exception as e:
         logger.warning(f"No se pudo verificar/agregar columna almacen en products: {e}")
 
-def verificar_columnas_sales(cursor):
+def verificar_columnas_returns(cursor):
+    """Agrega columna tax a returns si no existe (para trazabilidad del IVA)."""
     try:
-        cursor.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'sales' AND column_name = 'almacen'")
+        cursor.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'returns' AND column_name = 'tax'")
         if not cursor.fetchone():
-            cursor.execute("ALTER TABLE sales ADD COLUMN almacen VARCHAR(50) DEFAULT 'Tienda 1'")
-            logger.info("[DB] Columna almacen agregada a sales")
+            cursor.execute("ALTER TABLE returns ADD COLUMN tax DECIMAL(10,2) DEFAULT 0")
+            logger.info("[DB] Columna tax agregada a returns")
     except Exception as e:
-        logger.warning(f"No se pudo verificar/agregar columna almacen en sales: {e}")
+        logger.warning(f"No se pudo verificar/agregar tax en returns: {e}")
 
 # ==================== INICIALIZAR BASE DE DATOS ====================
 def init_db():
@@ -1295,7 +1332,7 @@ def init_db():
             usuario_elimino VARCHAR(100) NOT NULL,
             fecha_eliminacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )""",
-        """CREATE TABLE IF NOT EXISTS returns (
+         """CREATE TABLE IF NOT EXISTS returns (
             id SERIAL PRIMARY KEY,
             return_number INT UNIQUE NOT NULL,
             original_invoice INT NOT NULL,
@@ -1305,6 +1342,7 @@ def init_db():
             client_name VARCHAR(255),
             items TEXT,
             subtotal DECIMAL(10,2),
+            tax DECIMAL(10,2) DEFAULT 0,
             total_usd DECIMAL(10,2),
             total_bs DECIMAL(10,2),
             reason TEXT,
@@ -1387,6 +1425,7 @@ def init_db():
             verificar_columnas_cash_closures(cursor)
             verificar_columnas_products(cursor)
             verificar_columnas_sales(cursor)
+            verificar_columnas_returns(cursor)
             conn.commit()
             return True
         for query in queries:
@@ -1933,7 +1972,10 @@ def imprimir_ticket():
         # Recibimos los datos que manda el JavaScript desde facturacion.html
         data = request.get_json()
         
-        # Aquí armamos el objeto 'nota' con los datos que nos manda la pantalla
+        # ===== IVA: desglosar el total que ya incluye IVA =====
+        total_con_iva = float(data.get('total', 0) or 0)
+        base_sin_iva, iva = desglosar_iva(total_con_iva)
+        # ===== FIN IVA =====
         nota = {
             'numero': data.get('numero', 'NE-000000'),
             'fecha': data.get('fecha', ''),
@@ -1942,7 +1984,9 @@ def imprimir_ticket():
                 'telefono': data.get('cliente_telefono', '')
             },
             'items': data.get('items', []),
-            'total': data.get('total', '0.00'),
+            'total': total_con_iva,
+            'base_sin_iva': base_sin_iva,
+            'iva': iva,
             'observaciones': data.get('observaciones', '')
         }
         
@@ -2089,8 +2133,10 @@ def procesar_devolucion():
         disponible = max(0, total_factura - total_devuelto)
         subtotal_devolucion = sum(float(item['price']) * float(item['quantity']) for item in items)
         
-        iva_devolucion = 0
+        # ===== IVA: el precio de cada item YA incluye IVA; aquí se desglosa =====
+        base_devolucion, iva_devolucion = desglosar_iva(subtotal_devolucion)
         total_usd_devolucion = subtotal_devolucion
+        # ===== FIN IVA =====
         
         if total_usd_devolucion > disponible + 0.01:
             return jsonify({
@@ -2105,11 +2151,11 @@ def procesar_devolucion():
         execute_query("""
             INSERT INTO returns
             (return_number, original_invoice, return_date, user_id,
-             client_id, client_name, items, subtotal, total_usd, total_bs, reason)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+             client_id, client_name, items, subtotal, tax, total_usd, total_bs, reason)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, (next_return, invoice_number, datetime.now().isoformat(), session.get('user_id', 1),
               sale['client_id'], sale['client_name'], items_json,
-              subtotal_devolucion, total_usd_devolucion, total_bs_devolucion, reason), commit=True)
+              base_devolucion, iva_devolucion, total_usd_devolucion, total_bs_devolucion, reason), commit=True)
         devolucion = execute_query("SELECT id FROM returns WHERE return_number = %s",
                                   (next_return,), fetch_one=True)
         devolucion_id = devolucion['id'] if devolucion else None
@@ -2123,17 +2169,17 @@ def procesar_devolucion():
         )
         if devolucion_id:
             for item in items:
-                subtotal_item = float(item['price']) * float(item['quantity'])
-                iva_item = 0
-                total_item_usd = subtotal_item
+                # ===== IVA por item =====
+                base_item, iva_item, total_item_usd = calcular_iva_por_item(item['price'], item['quantity'])
                 total_item_bs = total_item_usd * rate
+                # ===== FIN IVA =====
                 execute_query("""
                     INSERT INTO movimientos_devolucion
                     (devolucion_id, producto_id, cantidad, precio_unitario,
                      subtotal, iva, total_usd, total_bs, motivo)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """, (devolucion_id, item['id'], item['quantity'], item['price'],
-                      subtotal_item, iva_item, total_item_usd, total_item_bs, reason), commit=True)
+                      base_item, iva_item, total_item_usd, total_item_bs, reason), commit=True)
         for item in items:
             product = execute_query("SELECT id, name, stock, activo FROM products WHERE id = %s",
                                    (item['id'],), fetch_one=True)
@@ -2169,14 +2215,15 @@ def procesar_devolucion():
               json.dumps({"devolucion": True, "return_number": next_return}),
               -total_bs_devolucion, 0, 0, 0, 0, 0, 0, 0,
               f"Devolución de factura N° {invoice_number}"), commit=True)
+
         log_action(session.get('user_id', 1), session.get('username', 'SISTEMA'), 'RETURN',
-                   f"Devolución N° {next_return} - Factura N° {invoice_number} - Total: -${total_usd_devolucion:.2f} (sin IVA)")
-        saldo = obtener_saldo_actual()
+                   f"Devolución N° {next_return} - Factura N° {invoice_number} - Total: -${total_usd_devolucion:.2f} (Base: ${base_devolucion:.2f}, IVA: ${iva_devolucion:.2f})")
         return jsonify({
             'success': True, 'return_number': next_return,
             'total_usd': total_usd_devolucion, 'total_bs': total_bs_devolucion,
+            'base_sin_iva': base_devolucion, 'iva': iva_devolucion,
             'saldo_bs': saldo['bs'], 'saldo_usd': saldo['usd'],
-            'message': f'Devolución N° {next_return} procesada. Se devolvieron ${total_usd_devolucion:.2f} USD (sin IVA)'
+            'message': f'Devolución N° {next_return} procesada. Total: ${total_usd_devolucion:.2f} (Base: ${base_devolucion:.2f} + IVA 16%: ${iva_devolucion:.2f})'
         })
     except Exception as e:
         logger.error(f"Error en procesar_devolucion: {e}")
@@ -2261,21 +2308,27 @@ def imprimir_devolucion(return_number):
         """, (devolucion['original_invoice'],), fetch_one=True)
         items = json.loads(devolucion['items']) if devolucion['items'] else []
         
-        tasa_iva = 0
-        subtotal_usd = 0.0
+        # ===== IVA: desglose inverso sobre el total con IVA incluido =====
+        tasa_iva = int(IVA_RATE * 100)  # 16
+        total_con_iva = 0.0
         for item in items:
             precio = float(item.get('price', 0))
             cantidad = float(item.get('quantity', 0))
-            subtotal_usd += precio * cantidad
-        iva_usd = 0
-        total_usd = subtotal_usd
+            total_con_iva += precio * cantidad
+        subtotal_usd, iva_usd = desglosar_iva(total_con_iva)
+        total_usd = total_con_iva
         
         for item in items:
             precio = float(item.get('price', 0))
             cantidad = float(item.get('quantity', 0))
-            item['price_without_tax'] = precio
-            item['tax_amount'] = 0
-            item['total_with_tax'] = precio * cantidad
+            base_linea, iva_linea, total_linea = calcular_iva_por_item(precio, cantidad)
+            item['price_without_tax'] = round(base_linea / cantidad, 4) if cantidad else 0
+            item['tax_amount'] = iva_linea
+            item['total_with_tax'] = total_linea
+            if 'sale_type' not in item:
+                product = execute_query("SELECT sale_type FROM products WHERE id = %s", (item.get('id'),), fetch_one=True)
+                item['sale_type'] = product['sale_type'] if product else 'unit'
+        # ===== FIN IVA ===== cantidad
             if 'sale_type' not in item:
                 product = execute_query("SELECT sale_type FROM products WHERE id = %s", (item.get('id'),), fetch_one=True)
                 item['sale_type'] = product['sale_type'] if product else 'unit'
@@ -2336,37 +2389,27 @@ def add_product():
         unit = request.form['unit']
         sale_type = request.form.get('sale_type', 'unit')
         almacen = request.form.get('almacen', 'Tienda 1')
-        
-        # ===== TOMAMOS EL PRECIO DEL FORMULARIO =====
         cost = float(request.form['cost'])
-        price = float(request.form['price'])
+        margin = float(request.form['margin'])
         stock = float(request.form['stock'])
         arrival_date = request.form.get('arrival_date', '')
-
-        # ===== CÁLCULO DEL MARGEN NETO CON IVA (16%) =====
-        IVA_RATE = 0.16
-        iva = price * IVA_RATE
-        ganancia_neta = price - cost - iva
-        margin = (ganancia_neta / cost) * 100 if cost > 0 else 0
-        # ==================================================
-
+        price = cost * (1 + margin / 100)
         if barcode:
             existing = execute_query("SELECT id, name, stock, activo FROM products WHERE barcode = %s", (barcode,), fetch_one=True)
             if existing:
                 new_stock = float(existing['stock']) + stock
                 status = 'AGOTADO' if new_stock <= 0 else 'STOCK BAJO' if new_stock <= 5 else 'DISPONIBLE'
                 execute_query("UPDATE products SET name = %s, category = %s, unit = %s, sale_type = %s, almacen = %s, cost = %s, margin = %s, price = %s, stock = stock + %s, arrival_date = %s, activo = 1, stock_status = %s WHERE barcode = %s", (name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, status, barcode), commit=True)
-                flash(f'[OK] Producto {name} reactivado. Margen neto (IVA 16%): {margin:.2f}%', 'success')
+                flash(f'[OK] Producto {name} reactivado con stock actualizado en {almacen}', 'success')
             else:
                 status = 'AGOTADO' if stock <= 0 else 'STOCK BAJO' if stock <= 5 else 'DISPONIBLE'
                 execute_query("INSERT INTO products (barcode, name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, stock_status, activo) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 1)", (barcode, name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, status), commit=True)
-                flash(f'[OK] Producto {name} agregado. Margen neto (IVA 16%): {margin:.2f}%', 'success')
+                flash(f'[OK] Producto {name} agregado correctamente a {almacen}', 'success')
         else:
             status = 'AGOTADO' if stock <= 0 else 'STOCK BAJO' if stock <= 5 else 'DISPONIBLE'
             execute_query("INSERT INTO products (barcode, name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, stock_status, activo) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 1)", (barcode, name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, status), commit=True)
-            flash(f'[OK] Producto {name} agregado. Margen neto (IVA 16%): {margin:.2f}%', 'success')
-        
-        log_action(session['user_id'], session['username'], 'ADD_PRODUCT', f"Producto: {name} - Almacén: {almacen} - Margen Neto: {margin:.2f}%")
+            flash(f'[OK] Producto {name} agregado correctamente a {almacen}', 'success')
+        log_action(session['user_id'], session['username'], 'ADD_PRODUCT', f"Producto: {name} - Almacén: {almacen}")
     except Exception as e:
         logger.error(f"Error en add_product: {e}")
         flash(f'[ERROR] Error al agregar producto: {str(e)}', 'danger')
@@ -2405,39 +2448,27 @@ def edit_product():
         if not product_id:
             flash('ID de producto no válido', 'danger')
             return redirect(url_for('inventory'))
-        
         barcode = request.form.get('barcode', '').strip()
         name = request.form.get('name', '').upper()
         category = request.form.get('category')
         unit = request.form.get('unit')
         sale_type = request.form.get('sale_type', 'unit')
         almacen = request.form.get('almacen', 'Tienda 1')
-        
-        # ===== TOMAMOS EL PRECIO DEL FORMULARIO =====
         cost = float(request.form.get('cost', 0))
-        price = float(request.form.get('price', 0))
+        margin = float(request.form.get('margin', 0))
         stock = float(request.form.get('stock', 0))
         arrival_date = request.form.get('arrival_date', '')
-
-        # ===== CÁLCULO DEL MARGEN NETO CON IVA (16%) =====
-        IVA_RATE = 0.16
-        iva = price * IVA_RATE
-        ganancia_neta = price - cost - iva
-        margin = (ganancia_neta / cost) * 100 if cost > 0 else 0
-        # ==================================================
-
+        price = cost * (1 + margin / 100)
         if stock <= 0:
             status = 'AGOTADO'
         elif stock <= 5:
             status = 'STOCK BAJO'
         else:
             status = 'DISPONIBLE'
-            
         old_product = execute_query("SELECT name FROM products WHERE id = %s", (product_id,), fetch_one=True)
         execute_query("UPDATE products SET barcode = %s, name = %s, category = %s, unit = %s, sale_type = %s, almacen = %s, cost = %s, margin = %s, price = %s, stock = %s, arrival_date = %s, stock_status = %s, activo = 1 WHERE id = %s", (barcode, name, category, unit, sale_type, almacen, cost, margin, price, stock, arrival_date, status, product_id), commit=True)
-        
-        log_action(session['user_id'], session['username'], 'EDIT_PRODUCT', f"Producto: {old_product['name'] if old_product else 'Unknown'} -> {name} - Margen Neto: {margin:.2f}%")
-        flash(f'[OK] Producto {name} actualizado. Margen neto (IVA 16%): {margin:.2f}%', 'success')
+        log_action(session['user_id'], session['username'], 'EDIT_PRODUCT', f"Producto: {old_product['name'] if old_product else 'Unknown'} -> {name}")
+        flash(f'[OK] Producto {name} actualizado correctamente', 'success')
     except Exception as e:
         logger.error(f"Error en edit_product: {e}")
         flash(f'[ERROR] Error al actualizar producto: {str(e)}', 'danger')
@@ -2499,20 +2530,7 @@ def deleted_products():
             new_item['stock'] = float(new_item['stock']) if new_item.get('stock') else 0
             new_item['cost'] = float(new_item['cost']) if new_item.get('cost') else 0
             new_item['price'] = float(new_item['price']) if new_item.get('price') else 0
-            
-            # ===== CÁLCULO DEL MARGEN NETO CON IVA (16%) =====
-            # Recalculamos el margen para mostrar el valor real (descontando IVA)
-            price = new_item['price']
-            cost = new_item['cost']
-            if cost > 0:
-                IVA_RATE = 0.16
-                iva = price * IVA_RATE
-                ganancia_neta = price - cost - iva
-                new_item['margin'] = (ganancia_neta / cost) * 100
-            else:
-                new_item['margin'] = 0
-            # ==================================================
-            
+            new_item['margin'] = float(new_item['margin']) if new_item.get('margin') else 0
             converted_deleted.append(new_item)
         meses_nombres_list = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
                             "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
@@ -3800,5 +3818,7 @@ if __name__ == '__main__':
         traceback.print_exc()
         sys.exit(1)
     app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False, threaded=True)
+
+    
 
     
