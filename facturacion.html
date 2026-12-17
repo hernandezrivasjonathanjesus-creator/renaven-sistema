@@ -948,33 +948,49 @@
                                     <th style="width: 15%">Total Bs</th>
                                     <th style="width: 5%"></th>
                                 </tr>
+
+
+
+
+                                
                             </thead>
                             <tbody id="cartItems">
                                 <tr><td colspan="6" class="text-center py-3">🛒 Carrito vacío</td></tr>
                             </tbody>
                             <tfoot id="cartFooter" style="display: none;">
-                                <tr>
-                                    <td colspan="3" class="text-end"><strong>SUBTOTAL:</strong></td>
-                                    <td class="text-end"><strong>$ <span id="subtotal">0.00</span></strong></td>
-                                    <td class="text-end"><strong>Bs. <span id="subtotalBS">0.00</span></strong></td>
-                                </tr>
-                                <tr id="descuentoRow" style="display: none;">
-                                    <td colspan="3" class="text-end"><strong>DESCUENTO (5%):</strong></td>
-                                    <td class="text-end"><strong class="descuento-valor">-$ <span id="descuento">0.00</span></strong></td>
-                                    <td class="text-end"><strong class="descuento-valor">-Bs. <span id="descuentoBS">0.00</span></strong></td>
-                                </tr>
-                                <tr id="devolucionRow" style="display: none;">
-                                    <td colspan="3" class="text-end" style="color: var(--renaven-rojo);"><strong>DESCUENTOS/DEVOLUCIONES:</strong></td>
-                                    <td class="text-end" style="color: var(--renaven-rojo);"><strong>-$ <span id="devolucionUSD">0.00</span></strong></td>
-                                    <td class="text-end" style="color: var(--renaven-rojo);"><strong>-Bs. <span id="devolucionBS">0.00</span></strong></td>
-                                </tr>
-                                <!-- SE ELIMINÓ LA FILA DEL IVA -->
-                                <tr style="background: var(--renaven-azul-cielo); font-weight: bold; font-size: 1.1rem;">
-                                    <td colspan="3" class="text-end"><strong>TOTAL A PAGAR:</strong></td>
-                                    <td class="text-end"><strong>$ <span id="totalUSD">0.00</span></strong></td>
-                                    <td class="text-end"><strong>Bs. <span id="totalBS">0.00</span></strong></td>
-                                </tr>
-                            </tfoot>
+    <tr>
+        <td colspan="3" class="text-end"><strong>TOTAL (IVA incluido):</strong></td>
+        <td class="text-end"><strong>$ <span id="subtotal">0.00</span></strong></td>
+        <td class="text-end"><strong>Bs. <span id="subtotalBS">0.00</span></strong></td>
+    </tr>
+    <tr id="descuentoRow" style="display: none;">
+        <td colspan="3" class="text-end"><strong>DESCUENTO (5%):</strong></td>
+        <td class="text-end"><strong class="descuento-valor">-$ <span id="descuento">0.00</span></strong></td>
+        <td class="text-end"><strong class="descuento-valor">-Bs. <span id="descuentoBS">0.00</span></strong></td>
+    </tr>
+    <tr id="devolucionRow" style="display: none;">
+        <td colspan="3" class="text-end" style="color: var(--renaven-rojo);"><strong>DESCUENTOS/DEVOLUCIONES:</strong></td>
+        <td class="text-end" style="color: var(--renaven-rojo);"><strong>-$ <span id="devolucionUSD">0.00</span></strong></td>
+        <td class="text-end" style="color: var(--renaven-rojo);"><strong>-Bs. <span id="devolucionBS">0.00</span></strong></td>
+    </tr>
+    <!-- ===== DESGLOSE DE IVA (16% incluido en el precio) ===== -->
+    <tr style="background: #f8f9fa;">
+        <td colspan="3" class="text-end"><strong>Base imponible (sin IVA):</strong></td>
+        <td class="text-end"><strong>$ <span id="baseSinIva">0.00</span></strong></td>
+        <td class="text-end"><strong>Bs. <span id="baseSinIvaBS">0.00</span></strong></td>
+    </tr>
+    <tr style="background: #f8f9fa;">
+        <td colspan="3" class="text-end"><strong>IVA (16%):</strong></td>
+        <td class="text-end"><strong>$ <span id="ivaMonto">0.00</span></strong></td>
+        <td class="text-end"><strong>Bs. <span id="ivaMontoBS">0.00</span></strong></td>
+    </tr>
+    <!-- ===== FIN DESGLOSE IVA ===== -->
+    <tr style="background: var(--renaven-azul-cielo); font-weight: bold; font-size: 1.1rem;">
+        <td colspan="3" class="text-end"><strong>TOTAL A PAGAR:</strong></td>
+        <td class="text-end"><strong>$ <span id="totalUSD">0.00</span></strong></td>
+        <td class="text-end"><strong>Bs. <span id="totalBS">0.00</span></strong></td>
+    </tr>
+</tfoot>
                         </table>
                     </div>
                 </div>
@@ -1233,7 +1249,6 @@
         </div>
     </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     // ========== CARGA DE TEMA GUARDADO Y CONFIGURACIÓN DE FUENTE ==========
     (function() {
@@ -1244,7 +1259,6 @@
         var savedBg = localStorage.getItem('backgroundMode');
         if (savedBg === 'black') document.body.classList.add('bg-black-solid');
         if (savedBg === 'white') document.body.classList.add('bg-white-solid');
-        
         var savedFontSize = parseInt(localStorage.getItem('fontSize') || '100');
         document.body.style.fontSize = (13 * savedFontSize / 100) + 'px';
     })();
@@ -1267,18 +1281,12 @@
         
         // Enter para buscar nota de devolución
         document.getElementById('notaCreditoInput').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                buscarNotaDevolucion();
-            }
+            if (e.key === 'Enter') { e.preventDefault(); buscarNotaDevolucion(); }
         });
         
         // Enter para buscar factura de devolución
         document.getElementById('facturaDevolucion').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                buscarFacturaDevolucion();
-            }
+            if (e.key === 'Enter') { e.preventDefault(); buscarFacturaDevolucion(); }
         });
     });
     
@@ -1298,23 +1306,39 @@
     let facturaDevolucionData = null;
     let notaCreditoData = null;
     let productosFactura = null;
+
+    // ================================================================
+    //   CONFIGURACIÓN DE IVA (16% INCLUIDO EN EL PRECIO FINAL)
+    // ================================================================
+    const IVA_RATE = 0.16;
+
+    /**
+     * Recibe un monto que YA incluye IVA 16% y devuelve {base, iva, total}.
+     * Cálculo inverso: base = total / 1.16 ; iva = total - base
+     * Ejemplo: desglosarIVA(10.00) -> { base: 8.62, iva: 1.38, total: 10 }
+     */
+    function desglosarIVA(totalConIVA) {
+        const total = Number(totalConIVA) || 0;
+        if (total <= 0) return { base: 0, iva: 0, total: 0 };
+        const base = Math.round((total / (1 + IVA_RATE)) * 100) / 100;
+        const iva  = Math.round((total - base) * 100) / 100;
+        return { base, iva, total };
+    }
+    // ================================================================
     
     // ========== FUNCIONES DE FORMATO ==========
     function parseNumberVenezuela(valor) {
         if (!valor || valor === '') return 0;
         if (typeof valor === 'number') return valor;
-        
         let str = valor.toString().trim();
         let tienePuntos = str.includes('.');
         let tieneComa = str.includes(',');
-        
         if (tienePuntos && tieneComa) {
             let sinPuntos = str.replace(/\./g, '');
             let conPuntoDecimal = sinPuntos.replace(',', '.');
             let numero = parseFloat(conPuntoDecimal);
             return isNaN(numero) ? 0 : numero;
-        } 
-        else if (tieneComa && !tienePuntos) {
+        } else if (tieneComa && !tienePuntos) {
             if (str.indexOf(',') > str.indexOf('.') || !str.includes('.')) {
                 let conPunto = str.replace(',', '.');
                 let numero = parseFloat(conPunto);
@@ -1323,8 +1347,7 @@
                 let numero = parseFloat(str);
                 return isNaN(numero) ? 0 : numero;
             }
-        }
-        else {
+        } else {
             let numero = parseFloat(str);
             return isNaN(numero) ? 0 : numero;
         }
@@ -1333,11 +1356,9 @@
     function formatNumberVenezuela(numero, decimals = 2) {
         if (isNaN(numero) || numero === null || numero === '') return '0,00';
         numero = Math.round(numero * 100) / 100;
-        
         let partes = numero.toFixed(decimals).split('.');
         let entero = parseInt(partes[0]);
         let decimal = partes[1];
-        
         let enteroFormateado = entero.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         return `${enteroFormateado},${decimal}`;
     }
@@ -1345,11 +1366,9 @@
     function formatNumberUSD(numero, decimals = 2) {
         if (isNaN(numero) || numero === null || numero === '') return '0.00';
         numero = Math.round(numero * 100) / 100;
-        
         let partes = numero.toFixed(decimals).split('.');
         let entero = parseInt(partes[0]);
         let decimal = partes[1];
-        
         let enteroFormateado = entero.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         return `${enteroFormateado}.${decimal}`;
     }
@@ -1358,7 +1377,6 @@
     function actualizarSaldo() {
         let saldoBsDisplay = document.getElementById('saldoBsDisplay');
         let saldoUsdDisplay = document.getElementById('saldoUsdDisplay');
-        
         if (saldoBsDisplay) saldoBsDisplay.innerHTML = 'Bs. ' + formatNumberVenezuela(saldoBs);
         if (saldoUsdDisplay) saldoUsdDisplay.innerHTML = '$' + formatNumberUSD(saldoUsd);
     }
@@ -1366,16 +1384,10 @@
     async function fetchSaldoActual() {
         try {
             var response = await fetch('/api/saldo_actual', {
-                headers: { 
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
             });
-            
             if (!response.ok) throw new Error('HTTP ' + response.status);
-            
             var data = await response.json();
-            
             if (data.success) {
                 saldoBs = parseFloat(data.saldo_bs) || 0;
                 saldoUsd = parseFloat(data.saldo_usd) || 0;
@@ -1390,11 +1402,11 @@
     }
     
     // ================================================================
-    //   ACTUALIZAR TOTALES DEL CARRITO (SIN IVA)
+    //   ACTUALIZAR TOTALES DEL CARRITO (CON DESGLOSE DE IVA 16%)
+    //   Los precios de los productos YA incluyen IVA.
     // ================================================================
     function actualizarTotales() {
         let tienePagoUSD = pagos.some(p => p.tipo === 'efectivo_usd' || p.tipo === 'zelle');
-        
         if (tienePagoUSD) {
             descuentoAplicado = totalSinDescuento * (discountPercent / 100);
             totalConDescuento = totalSinDescuento - descuentoAplicado;
@@ -1402,21 +1414,16 @@
             descuentoAplicado = 0;
             totalConDescuento = totalSinDescuento;
         }
-        
         let totalDescuentos = devolucionAplicada + notaCreditoAplicada;
         let totalFinalUSD = totalConDescuento - totalDescuentos;
-        
         totalBs = totalFinalUSD * exchangeRate;
-        
         let subtotalBs = totalSinDescuento * exchangeRate;
         let descuentoBs = descuentoAplicado * exchangeRate;
         let totalDescuentosBs = totalDescuentos * exchangeRate;
-        
         document.getElementById('subtotal').innerText = formatNumberUSD(totalSinDescuento);
         document.getElementById('subtotalBS').innerText = formatNumberVenezuela(subtotalBs);
         document.getElementById('descuento').innerText = formatNumberUSD(descuentoAplicado);
         document.getElementById('descuentoBS').innerText = formatNumberVenezuela(descuentoBs);
-        
         let devRow = document.getElementById('devolucionRow');
         if (totalDescuentos > 0) {
             devRow.style.display = 'table-row';
@@ -1425,20 +1432,28 @@
         } else {
             devRow.style.display = 'none';
         }
-        
         document.getElementById('totalUSD').innerText = formatNumberUSD(totalFinalUSD);
         document.getElementById('totalBS').innerText = formatNumberVenezuela(totalBs);
+
+        // ===== DESGLOSE DE IVA (16% incluido en el precio final) =====
+        const { base: baseUSD, iva: ivaUSD } = desglosarIVA(totalFinalUSD);
+        const baseBS = baseUSD * exchangeRate;
+        const ivaBS  = ivaUSD  * exchangeRate;
+        const elBaseUSD = document.getElementById('baseSinIva');
+        const elBaseBS  = document.getElementById('baseSinIvaBS');
+        const elIvaUSD  = document.getElementById('ivaMonto');
+        const elIvaBS   = document.getElementById('ivaMontoBS');
+        if (elBaseUSD) elBaseUSD.innerText = formatNumberUSD(baseUSD);
+        if (elBaseBS)  elBaseBS.innerText  = formatNumberVenezuela(baseBS);
+        if (elIvaUSD)  elIvaUSD.innerText  = formatNumberUSD(ivaUSD);
+        if (elIvaBS)   elIvaBS.innerText   = formatNumberVenezuela(ivaBS);
+        // ===== FIN DESGLOSE IVA =====
         
         document.getElementById('cartFooter').style.display = totalSinDescuento > 0 ? 'table-footer-group' : 'none';
         document.getElementById('btnPago').disabled = totalSinDescuento <= 0;
-        
         let descuentoRow = document.getElementById('descuentoRow');
-        if (descuentoAplicado > 0) {
-            descuentoRow.style.display = 'table-row';
-        } else {
-            descuentoRow.style.display = 'none';
-        }
-        
+        if (descuentoAplicado > 0) descuentoRow.style.display = 'table-row';
+        else descuentoRow.style.display = 'none';
         if (document.getElementById('modalPago').classList.contains('show')) {
             document.getElementById('modalTotalAPagar').innerHTML = `$${formatNumberVenezuela(totalFinalUSD)} USD`;
             document.getElementById('modalTotalBsPagar').innerHTML = `Bs. ${formatNumberVenezuela(totalBs)}`;
@@ -1454,9 +1469,7 @@
                 let container = document.getElementById('cartItems');
                 if (data.items.length === 0) {
                     container.innerHTML = '<tr><td colspan="6" class="text-center py-3">🛒 Carrito vacío</td></tr>';
-                    totalSinDescuento = 0;
-                    devolucionAplicada = 0;
-                    notaCreditoAplicada = 0;
+                    totalSinDescuento = 0; devolucionAplicada = 0; notaCreditoAplicada = 0;
                     document.getElementById('cartFooter').style.display = 'none';
                     actualizarTotales();
                     return;
@@ -1467,9 +1480,7 @@
                     let totalItem = item.price * item.quantity;
                     let totalItemBs = totalItem * exchangeRate;
                     subtotal += totalItem;
-                    
                     let displayQuantity = item.quantity_text || item.quantity;
-                    
                     container.innerHTML += `
                         <tr>
                             <td>${item.barcode || '-'}</td>
@@ -1487,77 +1498,44 @@
             });
     }
     
-    // ==============================================================
-    //   FUNCIONES PARA NOTA DE DEVOLUCIÓN (SALDO A FAVOR)
-    // ==============================================================
+    // ========== NOTA DE DEVOLUCIÓN (SALDO A FAVOR) ==========
     function buscarNotaDevolucion() {
         let ncNum = document.getElementById('notaCreditoInput').value.trim();
-        if (!ncNum) {
-            alert('❌ Ingrese el número de nota de devolución');
-            return;
-        }
-
+        if (!ncNum) { alert('❌ Ingrese el número de nota de devolución'); return; }
         document.getElementById('ncError').classList.remove('show');
         document.getElementById('ncError').innerHTML = '';
         document.getElementById('ncInfo').style.display = 'none';
-
         let btn = document.querySelector('[onclick="buscarNotaDevolucion()"]');
         let originalText = btn.innerHTML;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Buscando...';
         btn.disabled = true;
-
         fetch(`/buscar_nota_credito?nc=${encodeURIComponent(ncNum)}`)
-            .then(r => {
-                if (!r.ok) throw new Error('Error en la solicitud');
-                return r.json();
-            })
+            .then(r => { if (!r.ok) throw new Error('Error en la solicitud'); return r.json(); })
             .then(data => {
-                if (data.error) {
-                    alert('❌ ' + data.error);
-                    document.getElementById('notaCreditoInfo').style.display = 'none';
-                    return;
-                }
-
+                if (data.error) { alert('❌ ' + data.error); document.getElementById('notaCreditoInfo').style.display = 'none'; return; }
                 notaCreditoData = data;
-
                 document.getElementById('ncCliente').innerText = data.cliente_nombre || data.cliente || 'N/A';
                 document.getElementById('ncMonto').innerText = formatNumberVenezuela(parseFloat(data.monto_total) || 0);
                 document.getElementById('ncUsado').innerText = formatNumberVenezuela(parseFloat(data.monto_usado) || 0);
                 document.getElementById('ncDisponible').innerText = formatNumberVenezuela(parseFloat(data.disponible) || 0);
-
                 let montoInput = document.getElementById('montoNotaCredito');
                 montoInput.value = '';
                 montoInput.placeholder = `Monto disponible: $${formatNumberVenezuela(data.disponible || 0)} USD`;
-
                 let infoDiv = document.getElementById('ncInfo');
                 let infoText = document.getElementById('ncInfoTexto');
                 infoText.innerHTML = `💰 Puede usar hasta $${formatNumberVenezuela(data.disponible || 0)} USD. El monto se restará del total de la venta, pudiendo quedar saldo a favor.`;
                 infoDiv.style.display = 'block';
                 infoDiv.style.color = '#0d6e2b';
-
                 document.getElementById('notaCreditoInfo').style.display = 'block';
             })
-            .catch(err => {
-                console.error('Error:', err);
-                alert('❌ Error al buscar nota de devolución: ' + err.message);
-                document.getElementById('notaCreditoInfo').style.display = 'none';
-            })
-            .finally(() => {
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-            });
+            .catch(err => { console.error('Error:', err); alert('❌ Error al buscar nota de devolución: ' + err.message); document.getElementById('notaCreditoInfo').style.display = 'none'; })
+            .finally(() => { btn.innerHTML = originalText; btn.disabled = false; });
     }
 
     function usarTodoDisponible() {
-        if (!notaCreditoData) {
-            alert('⚠️ Primero busque una nota de devolución');
-            return;
-        }
+        if (!notaCreditoData) { alert('⚠️ Primero busque una nota de devolución'); return; }
         let disponible = notaCreditoData.disponible || 0;
-        if (disponible <= 0) {
-            alert('⚠️ No hay saldo disponible en esta nota.');
-            return;
-        }
+        if (disponible <= 0) { alert('⚠️ No hay saldo disponible en esta nota.'); return; }
         document.getElementById('montoNotaCredito').value = formatNumberVenezuela(disponible);
         let infoDiv = document.getElementById('ncInfo');
         let infoText = document.getElementById('ncInfoTexto');
@@ -1567,72 +1545,28 @@
     }
 
     function aplicarNotaDevolucion() {
-        if (!notaCreditoData) {
-            alert('⚠️ Primero busque una nota de devolución');
-            return;
-        }
-
+        if (!notaCreditoData) { alert('⚠️ Primero busque una nota de devolución'); return; }
         let montoRaw = document.getElementById('montoNotaCredito').value.trim();
         let errorEl = document.getElementById('ncError');
-        errorEl.classList.remove('show');
-        errorEl.innerHTML = '';
-
-        if (!montoRaw) {
-            errorEl.innerHTML = '⚠️ Ingrese el monto a usar en USD';
-            errorEl.classList.add('show');
-            return;
-        }
-
+        errorEl.classList.remove('show'); errorEl.innerHTML = '';
+        if (!montoRaw) { errorEl.innerHTML = '⚠️ Ingrese el monto a usar en USD'; errorEl.classList.add('show'); return; }
         let monto = parseNumberVenezuela(montoRaw);
         let disponible = notaCreditoData.disponible || 0;
-
-        if (isNaN(monto) || monto <= 0) {
-            errorEl.innerHTML = '⚠️ Ingrese un monto válido mayor a 0';
-            errorEl.classList.add('show');
-            return;
-        }
-
-        if (monto > disponible) {
-            errorEl.innerHTML = `⚠️ El monto ($${formatNumberVenezuela(monto)}) excede el disponible ($${formatNumberVenezuela(disponible)})`;
-            errorEl.classList.add('show');
-            return;
-        }
-
-        if (!confirm(`¿Confirmar uso de $${formatNumberVenezuela(monto)} USD de la nota de devolución #${notaCreditoData.numero}?`)) {
-            return;
-        }
-
-        pagos.push({
-            tipo: 'nota_credito',
-            nombre: '📄 Nota de Devolución',
-            montoOriginal: monto,
-            montoUSD: monto,
-            esDevolucion: true,
-            notaCreditoNumero: notaCreditoData.numero
-        });
-
+        if (isNaN(monto) || monto <= 0) { errorEl.innerHTML = '⚠️ Ingrese un monto válido mayor a 0'; errorEl.classList.add('show'); return; }
+        if (monto > disponible) { errorEl.innerHTML = `⚠️ El monto ($${formatNumberVenezuela(monto)}) excede el disponible ($${formatNumberVenezuela(disponible)})`; errorEl.classList.add('show'); return; }
+        if (!confirm(`¿Confirmar uso de $${formatNumberVenezuela(monto)} USD de la nota de devolución #${notaCreditoData.numero}?`)) return;
+        pagos.push({ tipo: 'nota_credito', nombre: '📄 Nota de Devolución', montoOriginal: monto, montoUSD: monto, esDevolucion: true, notaCreditoNumero: notaCreditoData.numero });
         notaCreditoAplicada += monto;
         document.getElementById('montoNotaCredito').value = '';
         document.getElementById('notaCreditoInfo').style.display = 'none';
         document.getElementById('notaCreditoInput').value = '';
         document.getElementById('ncInfo').style.display = 'none';
         notaCreditoData = null;
-
-        actualizarListaPagos();
-        actualizarTotales();
-        verificarPagoCompleto();
-
+        actualizarListaPagos(); actualizarTotales(); verificarPagoCompleto();
         let successMsg = document.createElement('div');
         successMsg.className = 'success-message show';
         successMsg.innerHTML = `✅ Nota de devolución de $${formatNumberVenezuela(monto)} USD aplicada correctamente.`;
-        successMsg.style.marginTop = '8px';
-        successMsg.style.padding = '10px';
-        successMsg.style.background = '#d1fae5';
-        successMsg.style.borderRadius = '8px';
-        successMsg.style.color = '#065f46';
-        successMsg.style.border = '1px solid #0d6e2b';
-        successMsg.style.fontWeight = '500';
-        successMsg.style.display = 'block';
+        successMsg.style.cssText = 'margin-top:8px;padding:10px;background:#d1fae5;border-radius:8px;color:#065f46;border:1px solid #0d6e2b;font-weight:500;display:block;';
         document.getElementById('notaCreditoInfo').parentNode.appendChild(successMsg);
         setTimeout(() => { successMsg.remove(); }, 4000);
     }
@@ -1647,84 +1581,39 @@
             document.getElementById('btnFinalizarModal').disabled = true;
             actualizarListaPagos();
             new bootstrap.Modal(document.getElementById('modalPago')).show();
-        } else {
-            alert('No hay productos en el carrito');
-        }
+        } else { alert('No hay productos en el carrito'); }
     }
     
     function agregarPago() {
         let metodo = document.getElementById('metodoPago').value;
         let montoRaw = document.getElementById('montoPago').value;
-        
-        if (!montoRaw || montoRaw === '') {
-            alert('❌ Ingrese un monto válido');
-            return;
-        }
-        
+        if (!montoRaw || montoRaw === '') { alert('❌ Ingrese un monto válido'); return; }
         if (metodo === 'movil' || metodo === 'transferencia' || metodo === 'binance') {
             let referencia = document.getElementById('referenciaPago').value.trim();
             if (!referencia) {
-                alert('❌ Ingrese el número de referencia para ' + 
-                    (metodo === 'movil' ? 'Pago Móvil' : metodo === 'transferencia' ? 'Transferencia' : 'Binance'));
-                document.getElementById('referenciaPago').focus();
-                return;
+                alert('❌ Ingrese el número de referencia para ' + (metodo === 'movil' ? 'Pago Móvil' : metodo === 'transferencia' ? 'Transferencia' : 'Binance'));
+                document.getElementById('referenciaPago').focus(); return;
             }
         }
-        
         let monto = parseNumberVenezuela(montoRaw);
-        
-        let nombres = { 
-            'efectivo_bs': '💵 Bs. Efectivo', 
-            'efectivo_usd': '💵 USD Efectivo', 
-            'zelle': '🏦 Zelle', 
-            'binance': '🪙 Binance',
-            'movil': '📱 Pago Móvil', 
-            'transferencia': '🔄 Transferencia', 
-            'tarjeta': '💳 Tarjeta' 
-        };
-        
-        if (isNaN(monto) || monto <= 0) { 
-            alert('❌ Ingrese un monto válido (Ej: 1.500,50)'); 
-            return; 
-        }
-        
+        let nombres = { 'efectivo_bs': '💵 Bs. Efectivo', 'efectivo_usd': '💵 USD Efectivo', 'zelle': '🏦 Zelle', 'binance': '🪙 Binance', 'movil': '📱 Pago Móvil', 'transferencia': '🔄 Transferencia', 'tarjeta': '💳 Tarjeta' };
+        if (isNaN(monto) || monto <= 0) { alert('❌ Ingrese un monto válido (Ej: 1.500,50)'); return; }
         let montoUSD = (metodo === 'efectivo_usd' || metodo === 'zelle') ? monto : monto / exchangeRate;
-        
-        let pago = { 
-            tipo: metodo, 
-            nombre: nombres[metodo], 
-            montoOriginal: monto, 
-            montoUSD: montoUSD,
-            esDevolucion: false,
-            referencia: null
-        };
-        
+        let pago = { tipo: metodo, nombre: nombres[metodo], montoOriginal: monto, montoUSD: montoUSD, esDevolucion: false, referencia: null };
         if (metodo === 'movil' || metodo === 'transferencia' || metodo === 'binance') {
             pago.referencia = document.getElementById('referenciaPago').value.trim();
         }
-        
         pagos.push(pago);
-        
-        actualizarListaPagos();
-        actualizarTotales();
-        verificarPagoCompleto();
+        actualizarListaPagos(); actualizarTotales(); verificarPagoCompleto();
         document.getElementById('montoPago').value = '';
         document.getElementById('referenciaPago').value = '';
     }
     
-    // ====================================================
-    //  VERIFICAR PAGO COMPLETO
-    // ====================================================
     function verificarPagoCompleto() {
-        let totalPagadoReal = pagos
-            .filter(p => p.tipo !== 'nota_credito' && p.tipo !== 'devolucion')
-            .reduce((sum, p) => sum + p.montoUSD, 0);
-        
+        let totalPagadoReal = pagos.filter(p => p.tipo !== 'nota_credito' && p.tipo !== 'devolucion').reduce((sum, p) => sum + p.montoUSD, 0);
         let totalFinal = parseNumberVenezuela(document.getElementById('totalUSD').innerText);
-        
         let vuelto = totalPagadoReal - totalFinal;
-        
-        if (vuelto >= -0.01) { 
+        if (vuelto >= -0.01) {
             document.getElementById('vueltoContainerModal').style.display = 'block';
             document.getElementById('vueltoUSDModal').innerHTML = `$${formatNumberVenezuela(vuelto)} USD`;
             document.getElementById('vueltoBSModal').innerHTML = `Bs. ${formatNumberVenezuela(vuelto * exchangeRate)}`;
@@ -1735,67 +1624,38 @@
         }
     }
     
-    // ========== ACTUALIZAR LISTA DE PAGOS ==========
     function actualizarListaPagos() {
         let container = document.getElementById('pagosRealizadosModal');
-        if (pagos.length === 0) { 
-            container.innerHTML = '<div class="text-muted text-center p-2">No hay pagos registrados</div>'; 
-            return; 
-        }
+        if (pagos.length === 0) { container.innerHTML = '<div class="text-muted text-center p-2">No hay pagos registrados</div>'; return; }
         let html = '';
         pagos.forEach((pago, i) => {
             let metodosUSD = ['efectivo_usd', 'zelle', 'nota_credito', 'devolucion'];
-            let montoMostrar = metodosUSD.includes(pago.tipo) 
-                ? `$${formatNumberUSD(pago.montoOriginal)}` 
-                : `Bs. ${formatNumberVenezuela(pago.montoOriginal)}`;
-            
-            let claseExtra = '';
-            let detalle = '';
+            let montoMostrar = metodosUSD.includes(pago.tipo) ? `$${formatNumberUSD(pago.montoOriginal)}` : `Bs. ${formatNumberVenezuela(pago.montoOriginal)}`;
+            let claseExtra = ''; let detalle = '';
             if (pago.esDevolucion) {
-                if (pago.tipo === 'nota_credito') {
-                    claseExtra = 'nota-credito-item';
-                    detalle = `<br><small>NC: ${pago.notaCreditoNumero || ''}</small>`;
-                } else if (pago.tipo === 'devolucion') {
-                    claseExtra = 'devolucion-item-pago';
-                    detalle = `<br><small>Devolución N° ${pago.returnNumber || pago.facturaNumero || ''}</small>`;
-                }
-            } else if (pago.tipo === 'binance') {
-                claseExtra = 'binance-item';
-            }
-            
+                if (pago.tipo === 'nota_credito') { claseExtra = 'nota-credito-item'; detalle = `<br><small>NC: ${pago.notaCreditoNumero || ''}</small>`; }
+                else if (pago.tipo === 'devolucion') { claseExtra = 'devolucion-item-pago'; detalle = `<br><small>Devolución N° ${pago.returnNumber || pago.facturaNumero || ''}</small>`; }
+            } else if (pago.tipo === 'binance') { claseExtra = 'binance-item'; }
             let refInfo = pago.referencia ? `<br><small class="text-muted">Ref: ${pago.referencia}</small>` : '';
-            
             html += `<div class="pago-item-modal ${claseExtra}">
-                        <div>
-                            <strong>${pago.nombre}</strong>
-                            ${detalle}
-                            ${refInfo}
-                            <br><small>${montoMostrar}</small>
-                        </div>
+                        <div><strong>${pago.nombre}</strong>${detalle}${refInfo}<br><small>${montoMostrar}</small></div>
                         <div>
                             <span class="fw-bold">$${formatNumberVenezuela(pago.montoUSD)}</span>
-                            <button class="btn btn-sm btn-link text-danger" onclick="eliminarPago(${i})" aria-label="Eliminar pago">
-                                <i class="fas fa-trash-alt" aria-hidden="true"></i>
-                            </button>
+                            <button class="btn btn-sm btn-link text-danger" onclick="eliminarPago(${i})" aria-label="Eliminar pago"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
                         </div>
                     </div>`;
         });
         container.innerHTML = html;
     }
     
-    function eliminarPago(index) { 
+    function eliminarPago(index) {
         let pago = pagos[index];
         if (pago.esDevolucion) {
-            if (pago.tipo === 'nota_credito') {
-                notaCreditoAplicada -= pago.montoUSD;
-            } else {
-                devolucionAplicada -= pago.montoUSD;
-            }
+            if (pago.tipo === 'nota_credito') notaCreditoAplicada -= pago.montoUSD;
+            else devolucionAplicada -= pago.montoUSD;
         }
-        pagos.splice(index, 1); 
-        actualizarListaPagos(); 
-        actualizarTotales();
-        verificarPagoCompleto(); 
+        pagos.splice(index, 1);
+        actualizarListaPagos(); actualizarTotales(); verificarPagoCompleto();
     }
     
     // ================================================================
@@ -1805,198 +1665,130 @@
         let clientId = document.getElementById('client_id').value.trim();
         let clientName = document.getElementById('client_name').value.trim();
         let clientAddress = document.getElementById('client_address').value.trim();
-        
-        if (!clientId || !clientName || !clientAddress) { 
-            alert('Complete cédula, nombre y dirección del cliente'); 
-            return; 
-        }
-        
-        let totalPagadoReal = pagos
-            .filter(p => p.tipo !== 'nota_credito' && p.tipo !== 'devolucion')
-            .reduce((sum, p) => sum + p.montoUSD, 0);
-        
+        if (!clientId || !clientName || !clientAddress) { alert('Complete cédula, nombre y dirección del cliente'); return; }
+        let totalPagadoReal = pagos.filter(p => p.tipo !== 'nota_credito' && p.tipo !== 'devolucion').reduce((sum, p) => sum + p.montoUSD, 0);
         let totalFinal = parseNumberVenezuela(document.getElementById('totalUSD').innerText);
-        
         if (totalPagadoReal < totalFinal - 0.01) {
             alert(`⚠️ El monto pagado ($${formatNumberVenezuela(totalPagadoReal)} USD) es menor al total ($${formatNumberVenezuela(totalFinal)} USD).`);
             return;
         }
-        
-        let pagosData = { 
-            efectivo_bs: 0, 
-            efectivo_usd: 0, 
-            zelle: 0, 
-            binance: 0,
-            movil: 0, 
-            transferencia: 0, 
-            tarjeta: 0,
-            devolucion: 0,
-            nota_credito: 0,
-            referencias: {}
-        };
-        
-        pagos.forEach(p => { 
+        let pagosData = { efectivo_bs: 0, efectivo_usd: 0, zelle: 0, binance: 0, movil: 0, transferencia: 0, tarjeta: 0, devolucion: 0, nota_credito: 0, referencias: {} };
+        pagos.forEach(p => {
             if (p.esDevolucion) {
-                if (p.tipo === 'nota_credito') {
-                    pagosData.nota_credito += p.montoOriginal;
-                    pagosData.referencias['nota_credito_' + (p.notaCreditoNumero || '')] = p.montoOriginal;
-                } else if (p.tipo === 'devolucion') {
-                    pagosData.devolucion += p.montoOriginal;
-                    pagosData.referencias['devolucion_' + (p.returnNumber || p.facturaNumero || '')] = p.montoOriginal;
-                }
+                if (p.tipo === 'nota_credito') { pagosData.nota_credito += p.montoOriginal; pagosData.referencias['nota_credito_' + (p.notaCreditoNumero || '')] = p.montoOriginal; }
+                else if (p.tipo === 'devolucion') { pagosData.devolucion += p.montoOriginal; pagosData.referencias['devolucion_' + (p.returnNumber || p.facturaNumero || '')] = p.montoOriginal; }
             } else {
                 pagosData[p.tipo] += p.montoOriginal;
-                if (p.referencia) {
-                    pagosData.referencias[p.tipo + '_' + p.referencia] = p.montoOriginal;
-                }
+                if (p.referencia) pagosData.referencias[p.tipo + '_' + p.referencia] = p.montoOriginal;
             }
         });
-        
-        // Datos del ticket para imprimir después
+        // ===== Desglose de IVA para el ticket =====
+        const { base: baseTicketUSD, iva: ivaTicketUSD } = desglosarIVA(totalFinal);
         let ticketData = {
-            invoice_number: 'PENDIENTE', // Se actualizará si el backend devuelve el número
+            invoice_number: 'PENDIENTE',
             date: new Date().toLocaleString('es-VE'),
-            client_name: clientName,
-            client_id: clientId,
+            client_name: clientName, client_id: clientId,
             client_phone: document.getElementById('client_phone').value.trim(),
             client_address: clientAddress,
             almacen: document.getElementById('selectAlmacen')?.value || 'General',
             usuario: '{{ session.get("username", session.get("role", "Usuario")) }}',
-            items: [], // Se llenará desde el carrito
-            pagos: pagosData,
-            subtotal: totalSinDescuento,
-            descuento: descuentoAplicado,
-            total_usd: totalFinal,
-            total_bs: totalBs,
-            exchange_rate: exchangeRate,
+            items: [], pagos: pagosData,
+            subtotal: totalSinDescuento, descuento: descuentoAplicado,
+            base_sin_iva: baseTicketUSD, iva: ivaTicketUSD,
+            total_usd: totalFinal, total_bs: totalBs, exchange_rate: exchangeRate,
             notas_credito_usadas: pagos.filter(p => p.tipo === 'nota_credito').map(p => ({numero: p.notaCreditoNumero, monto: p.montoUSD})),
             devoluciones_usadas: pagos.filter(p => p.tipo === 'devolucion').map(p => ({numero: p.returnNumber || p.facturaNumero, monto: p.montoUSD}))
         };
-
-        // Obtener items del carrito actual para el ticket
         fetch('/get_cart')
             .then(r => r.json())
             .then(cartData => {
                 ticketData.items = cartData.items || [];
                 sessionStorage.setItem('ultima_venta_ticket', JSON.stringify(ticketData));
-                
-                // Enviar al backend
-                let form = document.createElement('form'); 
-                form.method = 'POST'; 
-                form.action = '/checkout';
-                form.style.display = 'none';
-                
+                let form = document.createElement('form');
+                form.method = 'POST'; form.action = '/checkout'; form.style.display = 'none';
                 let campos = ['client_id', 'client_name', 'client_phone', 'client_address'];
                 campos.forEach(id => {
-                    let input = document.createElement('input'); 
-                    input.type = 'hidden'; 
-                    input.name = id; 
-                    input.value = document.getElementById(id).value; 
+                    let input = document.createElement('input');
+                    input.type = 'hidden'; input.name = id;
+                    input.value = document.getElementById(id).value;
                     form.appendChild(input);
                 });
-
                 let selectAlmacen = document.getElementById('selectAlmacen');
                 if (selectAlmacen) {
                     let inputAlmacen = document.createElement('input');
-                    inputAlmacen.type = 'hidden';
-                    inputAlmacen.name = 'almacen_venta';
-                    inputAlmacen.value = selectAlmacen.value === 'General' ? 'Tienda 1' : selectAlmacen.value; 
+                    inputAlmacen.type = 'hidden'; inputAlmacen.name = 'almacen_venta';
+                    inputAlmacen.value = selectAlmacen.value === 'General' ? 'Tienda 1' : selectAlmacen.value;
                     form.appendChild(inputAlmacen);
                 }
-                
-                let pagosInput = document.createElement('input'); 
-                pagosInput.type = 'hidden'; 
-                pagosInput.name = 'pagos'; 
-                pagosInput.value = JSON.stringify(pagosData); 
+                let pagosInput = document.createElement('input');
+                pagosInput.type = 'hidden'; pagosInput.name = 'pagos';
+                pagosInput.value = JSON.stringify(pagosData);
                 form.appendChild(pagosInput);
-                
-                document.body.appendChild(form); 
-                
-                // Mostrar modal de éxito antes de enviar (o enviar y luego mostrar)
-                // Para no romper el flujo, mostramos el modal de éxito y al cerrar enviamos el form.
-                // Pero como necesitamos que el backend registre, enviamos primero y mostramos modal.
-                // Usamos fetch para enviar y luego mostrar modal sin recargar.
-                
-                fetch('/checkout', {
-                    method: 'POST',
-                    body: new URLSearchParams(new FormData(form))
-                })
-                .then(response => {
-                    // Si el backend redirige (302), response.redirected será true
-                    // No podemos leer el JSON si redirige, así que mostramos el modal igual.
-                    document.getElementById('modalPago').classList.add('d-none'); // Ocultar modal de pago
-                    new bootstrap.Modal(document.getElementById('modalExitoVenta')).show();
-                })
-                .catch(err => {
-                    console.error('Error en checkout:', err);
-                    // Aun así mostramos el modal para imprimir
-                    new bootstrap.Modal(document.getElementById('modalExitoVenta')).show();
-                });
+                document.body.appendChild(form);
+                fetch('/checkout', { method: 'POST', body: new URLSearchParams(new FormData(form)) })
+                    .then(response => {
+                        document.getElementById('modalPago').classList.add('d-none');
+                        new bootstrap.Modal(document.getElementById('modalExitoVenta')).show();
+                    })
+                    .catch(err => {
+                        console.error('Error en checkout:', err);
+                        new bootstrap.Modal(document.getElementById('modalExitoVenta')).show();
+                    });
             })
             .catch(err => {
                 console.error('Error obteniendo carrito para ticket:', err);
                 alert('Error al preparar el ticket. La venta se enviará igual.');
-                // Fallback: enviar form directamente
-                let form = document.createElement('form'); 
-                form.method = 'POST'; 
-                form.action = '/checkout';
-                form.style.display = 'none';
+                let form = document.createElement('form');
+                form.method = 'POST'; form.action = '/checkout'; form.style.display = 'none';
                 let campos = ['client_id', 'client_name', 'client_phone', 'client_address'];
                 campos.forEach(id => {
-                    let input = document.createElement('input'); 
-                    input.type = 'hidden'; 
-                    input.name = id; 
-                    input.value = document.getElementById(id).value; 
+                    let input = document.createElement('input');
+                    input.type = 'hidden'; input.name = id;
+                    input.value = document.getElementById(id).value;
                     form.appendChild(input);
                 });
                 let selectAlmacen = document.getElementById('selectAlmacen');
                 if (selectAlmacen) {
                     let inputAlmacen = document.createElement('input');
-                    inputAlmacen.type = 'hidden';
-                    inputAlmacen.name = 'almacen_venta';
-                    inputAlmacen.value = selectAlmacen.value === 'General' ? 'Tienda 1' : selectAlmacen.value; 
+                    inputAlmacen.type = 'hidden'; inputAlmacen.name = 'almacen_venta';
+                    inputAlmacen.value = selectAlmacen.value === 'General' ? 'Tienda 1' : selectAlmacen.value;
                     form.appendChild(inputAlmacen);
                 }
-                let pagosInput = document.createElement('input'); 
-                pagosInput.type = 'hidden'; 
-                pagosInput.name = 'pagos'; 
-                pagosInput.value = JSON.stringify(pagosData); 
+                let pagosInput = document.createElement('input');
+                pagosInput.type = 'hidden'; pagosInput.name = 'pagos';
+                pagosInput.value = JSON.stringify(pagosData);
                 form.appendChild(pagosInput);
-                document.body.appendChild(form); 
+                document.body.appendChild(form);
                 form.submit();
             });
     }
     
-    // ========== FUNCIONES DE IMPRESIÓN ==========
+    // ========== IMPRESIÓN ==========
     function generarTicketHTML(venta) {
         const fmtUSD = n => '$' + Number(n||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
         const fmtBS  = n => 'Bs. ' + Number(n||0).toLocaleString('es-VE', {minimumFractionDigits:2, maximumFractionDigits:2});
+        
+        // ===== DESGLOSE DE IVA (16% incluido en el precio final) =====
+        const IVA_RATE_T = 0.16;
+        const totalConIVA = Number(venta.total_usd) || 0;
+        const baseSinIVA  = Math.round((totalConIVA / (1 + IVA_RATE_T)) * 100) / 100;
+        const ivaMonto    = Math.round((totalConIVA - baseSinIVA) * 100) / 100;
+        // ===== FIN DESGLOSE IVA =====
 
         let itemsHTML = '';
         (venta.items || []).forEach(it => {
             const cant = it.sale_type === 'weight' ? it.quantity + ' Kg' : it.quantity;
-            itemsHTML += `
-                <tr>
-                    <td class="t-left">${it.name}</td>
-                    <td class="t-center">${cant}</td>
-                    <td class="t-right">${fmtUSD(it.price)}</td>
-                    <td class="t-right">${fmtUSD(it.price * it.quantity)}</td>
-                </tr>`;
+            itemsHTML += `<tr>
+                <td class="t-left">${it.name}</td>
+                <td class="t-center">${cant}</td>
+                <td class="t-right">${fmtUSD(it.price)}</td>
+                <td class="t-right">${fmtUSD(it.price * it.quantity)}</td>
+            </tr>`;
         });
 
         let pagosHTML = '';
         const p = venta.pagos || {};
-        const nombresPago = {
-            efectivo_bs: 'Efectivo Bs',
-            efectivo_usd: 'Efectivo USD',
-            zelle: 'Zelle',
-            binance: 'Binance',
-            movil: 'Pago Movil',
-            transferencia: 'Transferencia',
-            tarjeta: 'Tarjeta',
-            devolucion: 'Devolucion',
-            nota_credito: 'Nota Credito'
-        };
+        const nombresPago = { efectivo_bs: 'Efectivo Bs', efectivo_usd: 'Efectivo USD', zelle: 'Zelle', binance: 'Binance', movil: 'Pago Movil', transferencia: 'Transferencia', tarjeta: 'Tarjeta', devolucion: 'Devolucion', nota_credito: 'Nota Credito' };
         Object.keys(nombresPago).forEach(k => {
             if (p[k] && p[k] > 0) {
                 const moneda = ['efectivo_usd','zelle','binance','nota_credito','devolucion'].includes(k) ? 'USD' : 'BS';
@@ -2008,15 +1800,11 @@
         let notasHTML = '';
         if (venta.notas_credito_usadas && venta.notas_credito_usadas.length > 0) {
             notasHTML += '<div class="t-line"></div><div class="t-bold">NOTAS DE CREDITO USADAS:</div>';
-            venta.notas_credito_usadas.forEach(nc => {
-                notasHTML += `<div>NC #${nc.numero}: ${fmtUSD(nc.monto)}</div>`;
-            });
+            venta.notas_credito_usadas.forEach(nc => { notasHTML += `<div>NC #${nc.numero}: ${fmtUSD(nc.monto)}</div>`; });
         }
         if (venta.devoluciones_usadas && venta.devoluciones_usadas.length > 0) {
             notasHTML += '<div class="t-line"></div><div class="t-bold">DEVOLUCIONES USADAS:</div>';
-            venta.devoluciones_usadas.forEach(d => {
-                notasHTML += `<div>Dev #${d.numero}: ${fmtUSD(d.monto)}</div>`;
-            });
+            venta.devoluciones_usadas.forEach(d => { notasHTML += `<div>Dev #${d.numero}: ${fmtUSD(d.monto)}</div>`; });
         }
 
         return `
@@ -2029,12 +1817,10 @@
                 <div>Tel: 0412-2520053</div>
             </div>
             <div class="t-line"></div>
-
             <div class="t-bold t-center">NOTA DE ENTREGA</div>
             <div class="t-center">N° ${venta.invoice_number}</div>
             <div class="t-center">${venta.date}</div>
             <div class="t-line"></div>
-
             <table class="t-table">
                 <tr><td class="t-left">Cliente:</td><td class="t-right">${venta.client_name}</td></tr>
                 <tr><td class="t-left">C.I/RIF:</td><td class="t-right">${venta.client_id}</td></tr>
@@ -2043,34 +1829,29 @@
                 <tr><td class="t-left">Cajero:</td><td class="t-right">${venta.usuario || ''}</td></tr>
             </table>
             <div class="t-line"></div>
-
             <table class="t-table">
-                <thead>
-                    <tr>
-                        <td class="t-left t-bold">Producto</td>
-                        <td class="t-center t-bold">Cant</td>
-                        <td class="t-right t-bold">P/U</td>
-                        <td class="t-right t-bold">Total</td>
-                    </tr>
-                </thead>
+                <thead><tr>
+                    <td class="t-left t-bold">Producto</td>
+                    <td class="t-center t-bold">Cant</td>
+                    <td class="t-right t-bold">P/U</td>
+                    <td class="t-right t-bold">Total</td>
+                </tr></thead>
                 <tbody>${itemsHTML}</tbody>
             </table>
             <div class="t-line"></div>
-
             <table class="t-table">
-                <tr><td class="t-left">Subtotal:</td><td class="t-right">${fmtUSD(venta.subtotal)}</td></tr>
+                <tr><td class="t-left">Base imponible:</td><td class="t-right">${fmtUSD(baseSinIVA)}</td></tr>
+                <tr><td class="t-left">IVA (16%):</td><td class="t-right">${fmtUSD(ivaMonto)}</td></tr>
                 ${venta.descuento > 0 ? `<tr><td class="t-left">Descuento:</td><td class="t-right">-${fmtUSD(venta.descuento)}</td></tr>` : ''}
                 <tr><td class="t-left t-bold">TOTAL USD:</td><td class="t-right t-bold">${fmtUSD(venta.total_usd)}</td></tr>
                 <tr><td class="t-left t-bold">TOTAL BS:</td><td class="t-right t-bold">${fmtBS(venta.total_bs)}</td></tr>
                 <tr><td class="t-left">Tasa:</td><td class="t-right">${fmtBS(venta.exchange_rate)} / USD</td></tr>
             </table>
             <div class="t-line"></div>
-
             <div class="t-bold">PAGOS RECIBIDOS:</div>
             <table class="t-table">${pagosHTML}</table>
             ${notasHTML}
             <div class="t-line"></div>
-
             <div class="t-center">¡Gracias por su compra!</div>
             <div class="t-center">${new Date().toLocaleString('es-VE')}</div>
         `;
@@ -2078,10 +1859,7 @@
 
     function imprimirTicketGuardado(tamano = '80') {
         let ticketJSON = sessionStorage.getItem('ultima_venta_ticket');
-        if (!ticketJSON) {
-            alert('No hay datos de ticket para imprimir. Realice una venta primero.');
-            return;
-        }
+        if (!ticketJSON) { alert('No hay datos de ticket para imprimir. Realice una venta primero.'); return; }
         let venta = JSON.parse(ticketJSON);
         const area = document.getElementById('ticket-print-area');
         const content = document.getElementById('ticket-content');
@@ -2095,17 +1873,13 @@
     function cerrarExitoVenta() {
         let modal = bootstrap.Modal.getInstance(document.getElementById('modalExitoVenta'));
         if (modal) modal.hide();
-        // Opcional: recargar para limpiar carrito
         setTimeout(() => { window.location.reload(); }, 300);
     }
     
     // ========== FUNCIONES DE CLIENTES ==========
     function buscarClientes() {
         let search = document.getElementById('buscarCliente').value.trim();
-        if (search.length < 2) { 
-            document.getElementById('listaClientes').style.display = 'none'; 
-            return; 
-        }
+        if (search.length < 2) { document.getElementById('listaClientes').style.display = 'none'; return; }
         fetch(`/buscar_clientes?search=${search}`)
             .then(r => r.json())
             .then(data => {
@@ -2131,54 +1905,34 @@
     }
     
     function guardarClienteFrecuente() {
-        let data = { 
-            cedula: document.getElementById('client_id').value.trim(), 
-            nombre: document.getElementById('client_name').value.trim().toUpperCase(), 
-            telefono: document.getElementById('client_phone').value.trim(), 
-            direccion: document.getElementById('client_address').value.trim().toUpperCase() 
+        let data = {
+            cedula: document.getElementById('client_id').value.trim(),
+            nombre: document.getElementById('client_name').value.trim().toUpperCase(),
+            telefono: document.getElementById('client_phone').value.trim(),
+            direccion: document.getElementById('client_address').value.trim().toUpperCase()
         };
-        if (!data.cedula || !data.nombre || !data.direccion) { 
-            alert('Complete cédula, nombre y dirección'); 
-            return; 
-        }
-        fetch('/guardar_cliente', { 
-            method: 'POST', 
-            headers: {'Content-Type': 'application/json'}, 
-            body: JSON.stringify(data) 
-        }).then(r => r.json()).then(d => { 
-            if (d.success) alert('✅ Cliente guardado correctamente'); 
-            else alert('Error: ' + d.error); 
-        });
+        if (!data.cedula || !data.nombre || !data.direccion) { alert('Complete cédula, nombre y dirección'); return; }
+        fetch('/guardar_cliente', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) })
+            .then(r => r.json()).then(d => { if (d.success) alert('✅ Cliente guardado correctamente'); else alert('Error: ' + d.error); });
     }
     
     // ========== FUNCIONES DE CATÁLOGO ==========
-    function abrirCatalogo() { 
-        new bootstrap.Modal(document.getElementById('catalogoModal')).show(); 
-        cargarProductos(); 
-    }
+    function abrirCatalogo() { new bootstrap.Modal(document.getElementById('catalogoModal')).show(); cargarProductos(); }
     
     function cargarProductos() {
         let search = document.getElementById('searchProduct').value;
         let category = document.getElementById('categoryFilter').value;
-        
         let selectAlmacen = document.getElementById('selectAlmacen');
         let almacen = selectAlmacen ? selectAlmacen.value : 'Tienda 1';
-
         let url = `/buscar_productos?search=${search}&category=${category}`;
-        if (almacen !== 'General') {
-            url += `&almacen=${almacen}`;
-        }
-
+        if (almacen !== 'General') { url += `&almacen=${almacen}`; }
         fetch(url)
             .then(r => r.json())
             .then(data => {
                 let container = document.getElementById('productsList');
                 container.innerHTML = '';
                 let productosDisponibles = data.filter(p => p.stock > 0);
-                if (productosDisponibles.length === 0) { 
-                    container.innerHTML = '<div class="col-12 text-center p-3">📦 No hay productos disponibles</div>'; 
-                    return; 
-                }
+                if (productosDisponibles.length === 0) { container.innerHTML = '<div class="col-12 text-center p-3">📦 No hay productos disponibles</div>'; return; }
                 productosDisponibles.forEach(p => {
                     let stockText = p.stock <= 5 ? `⚠️ Stock: ${p.stock}` : `Stock: ${p.stock}`;
                     let tipoBadge = p.sale_type === 'weight' ? ' <span class="badge-weight">⚖️ Por Peso</span>' : '';
@@ -2196,49 +1950,23 @@
     
     function agregarAlCarrito(id, name, price, stockDisponible, saleType) {
         let cantidad;
-        
         if (saleType === 'weight') {
-            let peso = prompt(
-                '⚖️ INGRESE EL PESO EN KILOGRAMOS para ' + name + ':\n\n' +
-                `Stock disponible: ${stockDisponible} Kg`,
-                '1'
-            );
+            let peso = prompt('⚖️ INGRESE EL PESO EN KILOGRAMOS para ' + name + ':\n\n' + `Stock disponible: ${stockDisponible} Kg`, '1');
             if (!peso) return;
             peso = parseNumberVenezuela(peso);
-            if (isNaN(peso) || peso <= 0) { 
-                alert('❌ Ingrese un peso válido en kilogramos'); 
-                return; 
-            }
-            if (peso > stockDisponible) { 
-                alert(`⚠️ Stock insuficiente. Solo hay ${stockDisponible} Kg disponibles.`); 
-                return; 
-            }
+            if (isNaN(peso) || peso <= 0) { alert('❌ Ingrese un peso válido en kilogramos'); return; }
+            if (peso > stockDisponible) { alert(`⚠️ Stock insuficiente. Solo hay ${stockDisponible} Kg disponibles.`); return; }
             cantidad = peso;
         } else {
             let cant = prompt('Cantidad:', '1');
             if (!cant) return;
             cant = parseNumberVenezuela(cant);
-            if (isNaN(cant) || cant <= 0) { 
-                alert('❌ Ingrese una cantidad válida'); 
-                return; 
-            }
+            if (isNaN(cant) || cant <= 0) { alert('❌ Ingrese una cantidad válida'); return; }
             cantidad = cant;
         }
-        
-        fetch('/add_to_cart', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ id: id, quantity: cantidad })
-        })
-        .then(r => r.json())
-        .then(d => {
-            if (d.success) {
-                cargarCarrito();
-                cargarProductos();
-            } else {
-                alert(d.error || 'Error al agregar el producto');
-            }
-        });
+        fetch('/add_to_cart', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id: id, quantity: cantidad }) })
+            .then(r => r.json())
+            .then(d => { if (d.success) { cargarCarrito(); cargarProductos(); } else { alert(d.error || 'Error al agregar el producto'); } });
     }
     
     // ========== FUNCIONES DE DEVOLUCIÓN ==========
@@ -2257,26 +1985,17 @@
     
     function buscarFacturaDevolucion() {
         let facturaNum = document.getElementById('facturaDevolucion').value.trim();
-        if (!facturaNum) {
-            alert('Ingrese el número de nota de entrega');
-            return;
-        }
-        
+        if (!facturaNum) { alert('Ingrese el número de nota de entrega'); return; }
         fetch(`/buscar_factura_devolucion?invoice=${facturaNum}`)
             .then(r => r.json())
             .then(data => {
-                if (data.error) {
-                    alert('❌ ' + data.error);
-                    return;
-                }
-                
+                if (data.error) { alert('❌ ' + data.error); return; }
                 document.getElementById('facturaNumero').innerText = data.sale.invoice_number;
                 document.getElementById('facturaFecha').innerText = data.sale.date.substring(0, 10);
                 document.getElementById('facturaCliente').innerText = data.sale.client_name;
                 document.getElementById('facturaTotal').innerText = formatNumberVenezuela(parseFloat(data.sale.total_usd));
                 document.getElementById('totalDevuelto').innerText = formatNumberVenezuela(data.total_devuelto);
                 document.getElementById('disponibleDevolver').innerText = formatNumberVenezuela(data.disponible);
-                
                 let productosHtml = '';
                 data.items.forEach((item, idx) => {
                     productosHtml += `
@@ -2286,12 +2005,9 @@
                                     <strong>${item.name}</strong><br>
                                     <small>Precio: $${formatNumberVenezuela(parseFloat(item.price))} | Original: ${item.quantity} ${item.sale_type === 'weight' ? 'Kg' : ''}</small>
                                 </div>
-                                
                                 <div class="col-md-3">
                                     <label for="cantDev_${idx}">Cantidad a devolver:</label>
-                                    <input type="number" class="form-control" id="cantDev_${idx}" 
-                                           min="0" max="${item.quantity}" step="${item.sale_type === 'weight' ? '0.01' : '1'}"
-                                           value="0" onchange="actualizarResumenDevolucion()" aria-label="Cantidad a devolver">
+                                    <input type="number" class="form-control" id="cantDev_${idx}" min="0" max="${item.quantity}" step="${item.sale_type === 'weight' ? '0.01' : '1'}" value="0" onchange="actualizarResumenDevolucion()" aria-label="Cantidad a devolver">
                                 </div>
                                 <div class="col-md-2">
                                     <label>Subtotal:</label>
@@ -2304,44 +2020,29 @@
                 document.getElementById('productosDevolucion').innerHTML = productosHtml;
                 document.getElementById('infoFacturaDevolucion').style.display = 'block';
                 document.getElementById('sinFacturaDevolucion').style.display = 'none';
-                
                 window.productosFactura = data.items;
                 actualizarResumenDevolucion();
             })
-            .catch(err => {
-                alert('Error al buscar nota de entrega: ' + err);
-            });
+            .catch(err => { alert('Error al buscar nota de entrega: ' + err); });
     }
     
     function actualizarResumenDevolucion() {
         if (!window.productosFactura) return;
-        
         let subtotal = 0;
         let itemsDevolucion = [];
-        
         for (let i = 0; i < window.productosFactura.length; i++) {
             let cantidad = parseFloat(document.getElementById(`cantDev_${i}`).value) || 0;
             let precio = parseFloat(window.productosFactura[i].price);
             let subtotalItem = cantidad * precio;
             subtotal += subtotalItem;
-            
             document.getElementById(`subtotalDev_${i}`).innerHTML = `$${formatNumberVenezuela(subtotalItem)}`;
-            
             if (cantidad > 0) {
-                itemsDevolucion.push({
-                    id: window.productosFactura[i].id,
-                    name: window.productosFactura[i].name,
-                    quantity: cantidad,
-                    price: precio
-                });
+                itemsDevolucion.push({ id: window.productosFactura[i].id, name: window.productosFactura[i].name, quantity: cantidad, price: precio });
             }
         }
-        
         document.getElementById('subtotalDevolucion').innerText = formatNumberVenezuela(subtotal);
-        
         let btnProcesar = document.getElementById('btnProcesarDevolucion');
         let disponible = parseNumberVenezuela(document.getElementById('disponibleDevolver').innerText);
-        
         if (subtotal > 0 && subtotal <= disponible + 0.01) {
             btnProcesar.disabled = false;
             btnProcesar.style.background = 'var(--renaven-rojo)';
@@ -2351,50 +2052,30 @@
             btnProcesar.onclick = procesarDevolucionYOfrecerPago;
         } else {
             btnProcesar.disabled = true;
-            if (subtotal > disponible) {
-                document.getElementById('subtotalDevolucion').style.color = 'red';
-            } else {
-                document.getElementById('subtotalDevolucion').style.color = '#000000';
-            }
+            if (subtotal > disponible) document.getElementById('subtotalDevolucion').style.color = 'red';
+            else document.getElementById('subtotalDevolucion').style.color = '#000000';
         }
     }
     
     function procesarDevolucionYOfrecerPago() {
         let itemsDevolucion = window.itemsDevolucionActual || [];
         let subtotal = window.subtotalDevolucionActual || 0;
-        
-        if (itemsDevolucion.length === 0) {
-            alert('Seleccione al menos un producto para devolver');
-            return;
-        }
-        
+        if (itemsDevolucion.length === 0) { alert('Seleccione al menos un producto para devolver'); return; }
         let motivoSelect = document.getElementById('motivoDevolucion');
         let motivo = motivoSelect.value;
         if (motivo === 'Otro') {
             motivo = document.getElementById('motroOtro').value.trim();
-            if (!motivo) {
-                alert('Especifique el motivo de la devolución');
-                return;
-            }
+            if (!motivo) { alert('Especifique el motivo de la devolución'); return; }
         }
-        
-        if (!confirm(`¿Confirmar devolución de ${itemsDevolucion.length} producto(s) por un total de $${formatNumberVenezuela(subtotal)} USD?`)) {
-            return;
-        }
-        
+        if (!confirm(`¿Confirmar devolución de ${itemsDevolucion.length} producto(s) por un total de $${formatNumberVenezuela(subtotal)} USD?`)) return;
         let btn = document.getElementById('btnProcesarDevolucion');
         let originalText = btn.innerHTML;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
         btn.disabled = true;
-        
         fetch('/procesar_devolucion', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                invoice_number: parseInt(document.getElementById('facturaDevolucion').value),
-                items: itemsDevolucion,
-                reason: motivo
-            })
+            body: JSON.stringify({ invoice_number: parseInt(document.getElementById('facturaDevolucion').value), items: itemsDevolucion, reason: motivo })
         })
         .then(r => r.json())
         .then(data => {
@@ -2404,100 +2085,65 @@
                     if (montoUSD > 0) {
                         let existe = pagos.some(p => p.tipo === 'devolucion' && p.facturaNumero === parseInt(document.getElementById('facturaDevolucion').value));
                         if (!existe) {
-                            pagos.push({
-                                tipo: 'devolucion',
-                                nombre: '↩️ Devolución',
-                                montoOriginal: montoUSD,
-                                montoUSD: montoUSD,
-                                esDevolucion: true,
-                                facturaNumero: parseInt(document.getElementById('facturaDevolucion').value),
-                                returnNumber: data.return_number
-                            });
-                            actualizarListaPagos();
-                            actualizarTotales();
-                            verificarPagoCompleto();
+                            pagos.push({ tipo: 'devolucion', nombre: '↩️ Devolución', montoOriginal: montoUSD, montoUSD: montoUSD, esDevolucion: true, facturaNumero: parseInt(document.getElementById('facturaDevolucion').value), returnNumber: data.return_number });
+                            actualizarListaPagos(); actualizarTotales(); verificarPagoCompleto();
                             alert(`💰 Se ha aplicado $${formatNumberVenezuela(montoUSD)} USD como pago.`);
-                        } else {
-                            alert('⚠️ Ya se aplicó un pago por devolución de esta nota.');
-                        }
+                        } else { alert('⚠️ Ya se aplicó un pago por devolución de esta nota.'); }
                     }
                 } else {
                     alert(`✅ Devolución N° ${data.return_number} procesada. Puede usarla como pago desde el modal de pago buscando la nota de crédito.`);
                 }
-                
                 bootstrap.Modal.getInstance(document.getElementById('modalDevolucion')).hide();
                 cargarCarrito();
                 fetchSaldoActual();
-            } else {
-                alert('❌ Error: ' + data.error);
-            }
+            } else { alert('❌ Error: ' + data.error); }
         })
-        .catch(err => {
-            alert('❌ Error al procesar devolución: ' + err);
-        })
-        .finally(() => {
-            btn.innerHTML = originalText;
-            btn.disabled = false;
-        });
+        .catch(err => { alert('❌ Error al procesar devolución: ' + err); })
+        .finally(() => { btn.innerHTML = originalText; btn.disabled = false; });
     }
     
     // ========== OTRAS FUNCIONES ==========
-    function cargarFondo() { 
+    function cargarFondo() {
         fetch('/get_cash_fund')
             .then(r => r.json())
-            .then(d => { 
-                document.getElementById('cashUSD').innerText = formatNumberUSD(d.usd); 
-                document.getElementById('cashBS').innerText = formatNumberVenezuela(d.bs); 
-            }); 
+            .then(d => {
+                document.getElementById('cashUSD').innerText = formatNumberUSD(d.usd);
+                document.getElementById('cashBS').innerText = formatNumberVenezuela(d.bs);
+            });
     }
     
     function generarPresupuesto() {
         let clientName = document.getElementById('client_name').value.trim();
-        if (!clientName) { 
-            alert('Ingrese el nombre del cliente'); 
-            return; 
-        }
-        let form = document.createElement('form'); 
-        form.method = 'POST'; 
-        form.action = '/presupuesto';
-        form.style.display = 'none';
-        
-        let campos = { 
-            'client_id': document.getElementById('client_id').value, 
-            'client_name': clientName.toUpperCase(), 
-            'client_phone': document.getElementById('client_phone').value, 
-            'client_address': document.getElementById('client_address').value.toUpperCase() 
+        if (!clientName) { alert('Ingrese el nombre del cliente'); return; }
+        let form = document.createElement('form');
+        form.method = 'POST'; form.action = '/presupuesto'; form.style.display = 'none';
+        let campos = {
+            'client_id': document.getElementById('client_id').value,
+            'client_name': clientName.toUpperCase(),
+            'client_phone': document.getElementById('client_phone').value,
+            'client_address': document.getElementById('client_address').value.toUpperCase()
         };
-        
-        for (let [name, value] of Object.entries(campos)) { 
-            let input = document.createElement('input'); 
-            input.type = 'hidden'; 
-            input.name = name; 
-            input.value = value; 
-            form.appendChild(input); 
+        for (let [name, value] of Object.entries(campos)) {
+            let input = document.createElement('input');
+            input.type = 'hidden'; input.name = name; input.value = value;
+            form.appendChild(input);
         }
-        document.body.appendChild(form); 
+        document.body.appendChild(form);
         form.submit();
     }
     
     // ========== EVENT LISTENERS ==========
     document.getElementById('motivoDevolucion')?.addEventListener('change', function() {
         let otroInput = document.getElementById('motroOtro');
-        if (this.value === 'Otro') {
-            otroInput.style.display = 'block';
-        } else {
-            otroInput.style.display = 'none';
-        }
+        if (this.value === 'Otro') otroInput.style.display = 'block';
+        else otroInput.style.display = 'none';
     });
     
     document.getElementById('metodoPago')?.addEventListener('change', function() {
         let input = document.getElementById('montoPago');
         let metodosUSD = ['efectivo_usd', 'zelle', 'binance'];
-        if (metodosUSD.includes(this.value)) {
-            input.placeholder = 'Monto en USD (Ej: 100.50)';
-        } else {
-            input.placeholder = 'Monto en Bs (Ej: 1.500,50)';
-        }
+        if (metodosUSD.includes(this.value)) input.placeholder = 'Monto en USD (Ej: 100.50)';
+        else input.placeholder = 'Monto en Bs (Ej: 1.500,50)';
     });
     
     document.getElementById('buscarCliente')?.addEventListener('input', buscarClientes);
@@ -2509,10 +2155,7 @@
     cargarCarrito();
     fetchSaldoActual();
     
-    setInterval(function() {
-        fetchSaldoActual();
-    }, 30000);
-    
+    setInterval(function() { fetchSaldoActual(); }, 30000);
     setInterval(cargarFondo, 10000);
 </script>
 </body>
